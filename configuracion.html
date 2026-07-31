@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPet - Configuración Avanzada</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #03020a;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 150px 80px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 280px 40px, #e2e8f0, rgba(0,0,0,0)),
+                radial-gradient(circle at 75% 6%, rgba(255, 255, 255, 0.85) 0%, transparent 12%), 
+                radial-gradient(circle at 50% -10%, #1c103f 0%, #03020a 75%);
+            background-size: 350px 450px, 400px 400px, 300px 350px, 100% 100%, 100% 100%;
+            color: #ffffff; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; 
+            padding: 12px; 
+            padding-bottom: 90px;
+        }
+        .dashboard-container { display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; }
+        .phone-status-bar { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; padding: 0 4px; color: #94a3b8; }
+        
+        header { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+        .menu-icon { font-size: 20px; cursor: pointer; color: #e2e8f0; padding: 4px; transition: color 0.2s; }
+        .menu-icon:hover { color: #c084fc; }
+        .logo { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; }
+        .logo span { color: #a855f7; transition: 0.3s; }
+        .notification-badge { background: rgba(17, 13, 36, 0.85); border: 1px solid #2e1065; padding: 6px 8px; border-radius: 50%; font-size: 14px; cursor: pointer; position: relative; }
+        .notification-badge::after { content: ''; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; background: #f97316; border-radius: 50%; box-shadow: 0 0 6px #f97316; }
+
+        /* Menú lateral sincronizado */
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; opacity: 0; visibility: hidden; transition: 0.3s; backdrop-filter: blur(3px); }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+        .sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: #0b071e; border-right: 1px solid #7c3aed; z-index: 2001; display: flex; flex-direction: column; transition: 0.3s; box-shadow: 5px 0 25px rgba(124, 58, 237, 0.3); }
+        .sidebar.active { left: 0; }
+        .sidebar-header { padding: 20px; background: #130f26; border-bottom: 1px solid #2e1065; display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-title { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .sidebar-close { background: none; border: none; color: #a78bfa; font-size: 18px; cursor: pointer; }
+        .sidebar-content { padding: 15px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; }
+        .sidebar-section-label { font-size: 10px; color: #a78bfa; font-weight: bold; margin: 10px 0 4px 6px; text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; color: #cbd5e1; text-decoration: none; font-size: 13px; transition: 0.2s; cursor: pointer; }
+        .sidebar-item:hover, .sidebar-item.active { background: rgba(124, 58, 237, 0.2); color: #ffffff; border: 1px solid rgba(124, 58, 237, 0.4); }
+
+        /* Selector de Modo */
+        .mode-selector-card {
+            background: linear-gradient(135deg, rgba(30, 20, 60, 0.95), rgba(17, 13, 36, 0.95));
+            border: 1px solid #7c3aed;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 32px rgba(124, 58, 237, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .mode-selector-header { display: flex; justify-content: space-between; align-items: center; }
+        .mode-selector-title { font-size: 11px; color: #c084fc; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+        .mode-indicator-badge { font-size: 10px; background: rgba(124, 58, 237, 0.3); border: 1px solid #a855f7; color: #e9d5ff; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+        .mode-buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .mode-main-btn {
+            background: #090615;
+            border: 1px solid #2e1065;
+            color: #94a3b8;
+            padding: 12px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            text-align: center;
+        }
+        .mode-main-btn span { font-size: 20px; }
+        .mode-main-btn:hover { border-color: #7c3aed; color: #ffffff; background: rgba(124, 58, 237, 0.15); }
+        .mode-main-btn.active {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            border-color: #c084fc;
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.5);
+            transform: translateY(-2px);
+        }
+        .mode-main-btn.active.ares-active {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border-color: #60a5fa;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.5);
+        }
+
+        /* Tarjetas de Estilo General */
+        .card { 
+            background: rgba(17, 13, 36, 0.85); 
+            border: 1px solid #2e1065; 
+            border-radius: 16px; 
+            padding: 16px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(12px);
+        }
+        .card.ares-active-card { border-color: #2563eb; box-shadow: 0 8px 32px rgba(37, 99, 235, 0.2); }
+        .section-title { font-size: 11px; color: #a78bfa; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; transition: color 0.3s; }
+        .card-desc { font-size: 12px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4; }
+        
+        /* Controles de Formulario */
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+        .form-label { font-size: 11px; color: #cbd5e1; font-weight: 500; }
+        .form-input, .form-select { 
+            background: #090615; 
+            border: 1px solid #2e1065; 
+            color: white; 
+            padding: 10px 12px; 
+            border-radius: 10px; 
+            font-size: 13px; 
+            outline: none;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .form-input:focus, .form-select:focus { border-color: #7c3aed; box-shadow: 0 0 8px rgba(124, 58, 237, 0.3); }
+
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 12px; color: #cbd5e1; border-bottom: 1px solid #1c1538; }
+        .toggle-row:last-child { border-bottom: none; }
+
+        .save-btn { 
+            background: linear-gradient(135deg, #7c3aed, #6d28d9); 
+            border: none; color: white; padding: 12px; 
+            border-radius: 12px; font-weight: bold; width: 100%; 
+            cursor: pointer; margin-top: 8px; font-size: 13px;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+            transition: 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+        }
+        .save-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .save-btn.danger { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3); }
+
+        /* Tarjeta de Selección de Tema TFT */
+        .theme-option-card {
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Barra de navegación inferior */
+        .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(9, 6, 21, 0.95); backdrop-filter: blur(10px); border-top: 1px solid #1c1538; display: flex; justify-content: space-around; padding: 8px 0; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 9px; color: #94a3b8; gap: 2px; text-decoration: none; transition: 0.2s; }
+        .nav-item.active { color: #c084fc; font-weight: 600; }
+        .nav-item span:first-child { font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Overlay & Menu Lateral -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar" id="appSidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title"><span id="sidebarIcon">🐾</span> <span id="sidebarAppTitle">NutriPet Menu</span></div>
+            <button class="sidebar-close" id="sidebarClose">✕</button>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-section-label">Navegación Principal</div>
+            <a href="index.html" class="sidebar-item"><span>🏠</span><span>Inicio</span></a>
+            <a href="estadisticas.html" class="sidebar-item"><span>📊</span><span>Estadísticas</span></a>
+            <a href="control.html" class="sidebar-item"><span>🎛️</span><span>Control</span></a>
+            <a href="alertas.html" class="sidebar-item"><span>🔔</span><span>Alertas</span></a>
+            <a href="configuracion.html" class="sidebar-item active"><span>⚙️</span><span>Configuración</span></a>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal del Dashboard -->
+    <div class="dashboard-container">
+        <div class="phone-status-bar"><span id="currentTime">9:41</span><div>📶 🔋</div></div>
+        
+        <header>
+            <div class="menu-icon" id="menuBtn">☰</div>
+            <div class="logo"><span id="headerLogoIcon">⚙️</span> <span id="headerTitle">Configuración</span></div>
+            <div class="notification-badge" onclick="location.href='alertas.html'">🔔</div>
+        </header>
+
+        <!-- 1. SELECTOR DE MODO DEL SISTEMA -->
+        <div class="mode-selector-card">
+            <div class="mode-selector-header">
+                <span class="mode-selector-title">⚡ Selector de Modo del Sistema</span>
+                <span class="mode-indicator-badge" id="modeBadge">NutriPet Activo</span>
+            </div>
+            <div class="mode-buttons-grid">
+                <button class="mode-main-btn active" id="btnNutriPet" onclick="switchMode('NutriPet')">
+                    <span>🐾</span> NutriPet
+                </button>
+                <button class="mode-main-btn" id="btnAres" onclick="switchMode('Ares')">
+                    <span>🛡️</span> Modo Ares
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. SELECCIÓN DE TEMA DE LA PANTALLA TFT (ARES vs NUTRIPET) -->
+        <div class="card">
+            <div class="section-title">
+                <span>🎨 Estilo Visual Pantalla TFT</span>
+                <span style="font-size: 9px; color: #a855f7;">EEPROM ESP32</span>
+            </div>
+            <div class="card-desc">Elige el tema gráfico para la pantalla física del dispensador. Se guardará en la memoria Flash del ESP32.</div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px;">
+                
+                <!-- Opción Modo Ares (Colorido / Pixel Art) -->
+                <div id="themeAresOption" class="theme-option-card" onclick="selectTftTheme('ares')" 
+                     style="background: rgba(124, 58, 237, 0.2); border: 2px solid #a855f7;">
+                    <div style="font-size: 20px;">🎨</div>
+                    <div style="font-size: 12px; font-weight: bold; color: #f8fafc;">Modo Ares</div>
+                    <div style="font-size: 9px; color: #c084fc;">Colorido & Pixel Art</div>
+                </div>
+
+                <!-- Opción Modo NutriPet (Plano / Dark) -->
+                <div id="themeNutripetOption" class="theme-option-card" onclick="selectTftTheme('nutripet')" 
+                     style="background: rgba(28, 20, 61, 0.4); border: 1px solid rgba(124, 58, 237, 0.2);">
+                    <div style="font-size: 20px;">⬛</div>
+                    <div style="font-size: 12px; font-weight: bold; color: #94a3b8;">Modo NutriPet</div>
+                    <div style="font-size: 9px; color: #64748b;">Plano & Minimalista</div>
+                </div>
+
+            </div>
+
+            <button class="save-btn" id="saveThemeBtn" onclick="saveTftTheme()">
+                <span>💾</span> Guardar Estilo TFT
+            </button>
+        </div>
+
+        <!-- 3. RED Y CONECTIVIDAD -->
+        <div class="card" id="cardConnectivity">
+            <div class="section-title" id="titleConnectivity">🌐 Conectividad y Red</div>
+            <div class="card-desc" id="wifiDesc">Parámetros de enlace Wi-Fi para comunicación con el ESP32.</div>
+
+            <div class="form-group">
+                <span class="form-label">Nombre de Red WiFi (SSID)</span>
+                <input type="text" class="form-input" id="wifiSsid" value="Casa_Ares_5G">
+            </div>
+            
+            <div class="form-group">
+                <span class="form-label">Contraseña WiFi</span>
+                <input type="password" class="form-input" id="wifiPass" value="********">
+            </div>
+
+            <button class="save-btn" id="saveWifi"><span>📡</span> Actualizar Red</button>
+        </div>
+
+        <!-- 4. CALIBRACIÓN Y ACTUADORES -->
+        <div class="card">
+            <div class="section-title">⚙️ Calibración de Hardware</div>
+            <div class="card-desc">Ajuste de porciones y tiempos de los actuadores físicos.</div>
+
+            <div class="form-group">
+                <span class="form-label">Porción Estándar Predeterminada (Gramos)</span>
+                <input type="number" class="form-input" id="portionSize" value="45">
+            </div>
+
+            <div class="form-group">
+                <span class="form-label">Duración Bomba de Agua por Ciclo (Segundos)</span>
+                <input type="number" class="form-input" id="waterDuration" value="10">
+            </div>
+
+            <button class="save-btn" id="saveHardware"><span>⚖️</span> Guardar Calibración</button>
+        </div>
+
+        <!-- 5. UMBRALES Y ALERTAS -->
+        <div class="card">
+            <div class="section-title">🔔 Notificaciones y Umbrales</div>
+            <div class="card-desc" id="alertsDesc">Configura los avisos automáticos para el bienestar de Ares.</div>
+
+            <div class="toggle-row">
+                <span>Alerta por nivel de alimento bajo (&lt; 20%)</span>
+                <input type="checkbox" checked style="accent-color: #7c3aed; width: 16px; height: 16px;">
+            </div>
+            <div class="toggle-row">
+                <span>Alerta por nivel de agua bajo (&lt; 15%)</span>
+                <input type="checkbox" checked style="accent-color: #7c3aed; width: 16px; height: 16px;">
+            </div>
+            <div class="toggle-row">
+                <span>Notificación sonora (Buzzer ESP32)</span>
+                <input type="checkbox" style="accent-color: #7c3aed; width: 16px; height: 16px;">
+            </div>
+
+            <button class="save-btn" id="saveAlerts" style="margin-top: 12px;"><span>🔔</span> Guardar Preferencias</button>
+        </div>
+
+        <!-- 6. MANTENIMIENTO DEL SISTEMA -->
+        <div class="card">
+            <div class="section-title">🛠️ Mantenimiento del Dispositivo</div>
+            <div class="card-desc">Acciones críticas de control para el módulo ESP32.</div>
+
+            <div style="display: flex; gap: 8px; margin-top: 6px;">
+                <button class="save-btn" id="rebootBtn" style="background: rgba(124, 58, 237, 0.2); border: 1px solid #7c3aed; color: #d8b4fe;"><span>🔄</span> Reiniciar ESP32</button>
+                <button class="save-btn danger" id="resetBtn"><span>⚠️</span> Restaurar de Fábrica</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Navegación Inferior -->
+    <nav class="nav-bar">
+        <a href="index.html" class="nav-item"><span>🏠</span><span>Inicio</span></a>
+        <a href="estadisticas.html" class="nav-item"><span>📊</span><span>Estadísticas</span></a>
+        <a href="control.html" class="nav-item"><span>🎛️</span><span>Control</span></a>
+        <a href="alertas.html" class="nav-item"><span>🔔</span><span>Alertas</span></a>
+        <a href="configuracion.html" class="nav-item active"><span>⚙️</span><span>Configuración</span></a>
+    </nav>
+
+    <script>
+        // Manejo del Sidebar Lateral
+        const menuBtn = document.getElementById('menuBtn');
+        const appSidebar = document.getElementById('appSidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+        
+        function toggleSidebar() { 
+            appSidebar.classList.toggle('active'); 
+            sidebarOverlay.classList.toggle('active'); 
+        }
+        
+        if(menuBtn) menuBtn.addEventListener('click', toggleSidebar);
+        if(sidebarClose) sidebarClose.addEventListener('click', toggleSidebar);
+        if(sidebarOverlay) sidebarOverlay.addEventListener('click', toggleSidebar);
+
+        // Selección de Tema TFT (Ares / NutriPet)
+        let selectedTftTheme = 'ares';
+
+        function selectTftTheme(theme) {
+            selectedTftTheme = theme;
+            const aresCard = document.getElementById('themeAresOption');
+            const nutripetCard = document.getElementById('themeNutripetOption');
+
+            if(theme === 'ares') {
+                aresCard.style.border = "2px solid #a855f7";
+                aresCard.style.background = "rgba(124, 58, 237, 0.2)";
+                nutripetCard.style.border = "1px solid rgba(124, 58, 237, 0.2)";
+                nutripetCard.style.background = "rgba(28, 20, 61, 0.4)";
+            } else {
+                nutripetCard.style.border = "2px solid #38bdf8";
+                nutripetCard.style.background = "rgba(56, 189, 248, 0.15)";
+                aresCard.style.border = "1px solid rgba(124, 58, 237, 0.2)";
+                aresCard.style.background = "rgba(28, 20, 61, 0.4)";
+            }
+        }
+
+        function saveTftTheme() {
+            const modeVal = (selectedTftTheme === 'ares') ? 0 : 1;
+            
+            fetch(`/api/set-theme?mode=${modeVal}`)
+                .then(res => res.text())
+                .then(data => {
+                    alert(`¡Estilo guardado en el ESP32!\nPantalla configurada en: MODO ${selectedTftTheme.toUpperCase()}`);
+                })
+                .catch(err => {
+                    alert(`[Configuración Local] Estilo TFT guardado: MODO ${selectedTftTheme.toUpperCase()}`);
+                });
+        }
+
+        // Alternancia Dinámica entre Modo NutriPet y Modo Ares
+        function switchMode(mode) {
+            const btnNutriPet = document.getElementById('btnNutriPet');
+            const btnAres = document.getElementById('btnAres');
+            const sidebarAppTitle = document.getElementById('sidebarAppTitle');
+            const sidebarIcon = document.getElementById('sidebarIcon');
+            const wifiDesc = document.getElementById('wifiDesc');
+            const alertsDesc = document.getElementById('alertsDesc');
+            const cardConnectivity = document.getElementById('cardConnectivity');
+            const titleConnectivity = document.getElementById('titleConnectivity');
+            const modeBadge = document.getElementById('modeBadge');
+
+            if (mode === 'NutriPet') {
+                btnNutriPet.classList.add('active');
+                btnNutriPet.classList.remove('ares-active');
+                btnAres.classList.remove('active', 'ares-active');
+                
+                sidebarAppTitle.innerText = "NutriPet Menu";
+                sidebarIcon.innerText = "🐾";
+                modeBadge.innerText = "NutriPet Activo";
+                wifiDesc.innerText = "Parámetros de enlace Wi-Fi para comunicación con el ESP32.";
+                alertsDesc.innerText = "Configura los avisos automáticos para el bienestar de Ares.";
+                titleConnectivity.innerText = "🌐 Conectividad y Red";
+                cardConnectivity.classList.remove('ares-active-card');
+                document.title = "NutriPet - Configuración Avanzada";
+            } else if (mode === 'Ares') {
+                btnAres.classList.add('active', 'ares-active');
+                btnNutriPet.classList.remove('active');
+                
+                sidebarAppTitle.innerText = "Ares Core Menu";
+                sidebarIcon.innerText = "🛡️";
+                modeBadge.innerText = "Modo Ares Activo";
+                wifiDesc.innerText = "Parámetros avanzados de Wi-Fi y protocolos de seguridad del núcleo Ares.";
+                alertsDesc.innerText = "Configura los umbrales defensivos del sistema principal.";
+                titleConnectivity.innerText = "🛡️ Conectividad y Red (Modo Ares)";
+                cardConnectivity.classList.add('ares-active-card');
+                document.title = "Ares - Configuración Avanzada";
+            }
+        }
+
+        // Acciones de Botones
+        document.getElementById('saveWifi').addEventListener('click', () => {
+            alert("¡Credenciales de red enviadas al dispositivo con éxito!");
+        });
+
+        document.getElementById('saveHardware').addEventListener('click', () => {
+            alert("¡Parámetros de calibración actualizados en el dispositivo!");
+        });
+
+        document.getElementById('saveAlerts').addEventListener('click', () => {
+            alert("¡Preferencias de notificaciones guardadas!");
+        });
+
+        document.getElementById('rebootBtn').addEventListener('click', () => {
+            if(confirm("¿Estás seguro de reiniciar el módulo? El sistema se desconectará por unos segundos.")) {
+                alert("Enviando comando de reinicio (Reboot)...");
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if(confirm("¡ADVERTENCIA! Esto borrará todos los datos y restaurará los valores de fábrica. ¿Continuar?")) {
+                alert("Dispositivo restablecido a modo de fábrica.");
+            }
+        });
+    </script>
+</body>
+</html>

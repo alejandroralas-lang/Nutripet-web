@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPet - Alertas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #03020a;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 150px 80px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 280px 40px, #e2e8f0, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 90px 160px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 320px 180px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 220px 240px, #cbd5e1, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 50px 350px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 300px 400px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(circle at 75% 6%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.2) 3%, transparent 12%),
+                radial-gradient(circle at 75% 8%, rgba(120, 110, 180, 0.15) 0%, transparent 35%),
+                radial-gradient(circle at 50% -10%, #1c103f 0%, #03020a 75%);
+            background-repeat: repeat;
+            background-size: 350px 450px, 400px 400px, 300px 350px, 450px 500px, 350px 400px, 400px 450px, 300px 400px, 400px 500px, 100% 100%, 100% 100%, 100% 100%;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 12px;
+            padding-bottom: 90px;
+        }
+
+        .dashboard-container {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        /* Barra superior tipo móvil */
+        .phone-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffffff;
+            padding: 0 4px;
+            margin-bottom: -4px;
+        }
+
+        .phone-icons {
+            display: flex;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        /* Cabecera */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 0;
+        }
+
+        .menu-icon {
+            font-size: 20px;
+            cursor: pointer;
+            color: #e2e8f0;
+            padding: 4px;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .logo span {
+            color: #a855f7;
+        }
+
+        .notification-bell {
+            position: relative;
+            background: rgba(17, 13, 36, 0.85);
+            border: 1px solid #3b0764;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ef4444;
+            color: white;
+            font-size: 9px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* Menú Desplegable Lateral (Sidebar) */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: #0b071e;
+            border-right: 1px solid #7c3aed;
+            z-index: 2001;
+            display: flex;
+            flex-direction: column;
+            transition: left 0.3s ease;
+            box-shadow: 5px 0 25px rgba(124, 58, 237, 0.3);
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #130f26 0%, #1c143d 100%);
+            border-bottom: 1px solid #2e1065;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-close {
+            background: none;
+            border: none;
+            color: #a78bfa;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .sidebar-content {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .sidebar-section-label {
+            font-size: 10px;
+            color: #a78bfa;
+            letter-spacing: 1px;
+            font-weight: bold;
+            margin: 10px 0 4px 6px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 13px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(124, 58, 237, 0.2);
+            color: #ffffff;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+        }
+
+        .sidebar-item span:first-child {
+            font-size: 16px;
+        }
+
+        /* Tarjeta de Alertas */
+        .card { 
+            background: rgba(17, 13, 36, 0.85); 
+            backdrop-filter: blur(10px);
+            border: 1px solid #2e1065; 
+            border-radius: 16px; 
+            padding: 16px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
+        }
+
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .section-title { 
+            font-size: 11px; 
+            color: #a78bfa; 
+            font-weight: bold; 
+            margin: 0; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+        }
+
+        .clear-all {
+            font-size: 11px;
+            color: #a78bfa;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .clear-all:hover {
+            color: #c084fc;
+            text-decoration: underline;
+        }
+
+        .alert-row { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            font-size: 11px; 
+            padding: 10px 0; 
+            border-bottom: 1px solid #1c1538; 
+            color: #e2e8f0;
+        }
+
+        .alert-row:last-child { 
+            border-bottom: none; 
+            padding-bottom: 0; 
+        }
+
+        .alert-left { 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+        }
+
+        .alert-time { 
+            color: #94a3b8; 
+            font-size: 10px; 
+            white-space: nowrap;
+        }
+
+        /* Barra de Navegación Inferior Fija */
+        .nav-bar { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            right: 0; 
+            background: rgba(9, 6, 21, 0.95); 
+            backdrop-filter: blur(10px); 
+            border-top: 1px solid #1c1538; 
+            display: flex; 
+            justify-content: space-around; 
+            padding: 8px 0; 
+            z-index: 1000; 
+        }
+
+        .nav-item { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            font-size: 9px; 
+            color: #94a3b8; 
+            gap: 2px; 
+            text-decoration: none; 
+            transition: 0.2s; 
+        }
+
+        .nav-item.active { 
+            color: #c084fc; 
+            font-weight: 600; 
+        }
+
+        .nav-item span:first-child { 
+            font-size: 16px; 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Menú Desplegable Lateral (Sidebar) -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar" id="appSidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title"><span>🐾</span> NutriPet Menu</div>
+            <button class="sidebar-close" id="sidebarClose">✕</button>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-section-label">Navegación Principal</div>
+            <a href="index.html" class="sidebar-item"><span>🏠</span><span>Inicio</span></a>
+            <a href="estadisticas.html" class="sidebar-item"><span>📊</span><span>Estadísticas</span></a>
+            <a href="control.html" class="sidebar-item"><span>🎛️</span><span>Control</span></a>
+            <a href="alertas.html" class="sidebar-item active"><span>🔔</span><span>Alertas</span></a>
+            <a href="configuracion.html" class="sidebar-item"><span>⚙️</span><span>Configuración</span></a>
+
+            <div class="sidebar-section-label">Sistema y Mascota</div>
+            <a href="#" class="sidebar-item" id="menuAres"><span>🐱</span><span>Perfil de Ares</span></a>
+            <a href="#" class="sidebar-item" id="menuDispositivo"><span>🔌</span><span>Estado ESP32</span></a>
+            <a href="#" class="sidebar-item" id="menuSync"><span>🔄</span><span>Sincronizar Datos</span></a>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- Barra superior móvil -->
+        <div class="phone-status-bar">
+            <span>9:41</span>
+            <div class="phone-icons">
+                <span>📶</span>
+                <span>🔋</span>
+            </div>
+        </div>
+        
+        <!-- Cabecera -->
+        <header>
+            <div class="menu-icon" id="menuBtn">☰</div>
+            <div class="logo"><span>🔔</span> Alertas del Sistema</div>
+            <div class="notification-bell" onclick="location.href='alertas.html'">
+                🔔
+                <div class="notification-badge" id="notifBadge">3</div>
+            </div>
+        </header>
+
+        <!-- Historial de Notificaciones -->
+        <div class="card">
+            <div class="card-header-flex">
+                <div class="section-title">Historial de Notificaciones</div>
+                <button class="clear-all" id="clearAllBtn">Limpiar todo</button>
+            </div>
+            
+            <div id="alertsContainer">
+                <div class="alert-row">
+                    <div class="alert-left"><span>🟢</span> Dispensación programada completada</div>
+                    <div class="alert-time">Hoy, 07:00 AM</div>
+                </div>
+                <div class="alert-row">
+                    <div class="alert-left"><span>🟠</span> Nivel de alimento bajo (20%)</div>
+                    <div class="alert-time">Ayer, 08:30 PM</div>
+                </div>
+                <div class="alert-row">
+                    <div class="alert-left"><span>🔵</span> Sincronización con ESP32 exitosa</div>
+                    <div class="alert-time">Ayer, 12:00 PM</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Navegación Inferior Fija -->
+    <nav class="nav-bar">
+        <a href="index.html" class="nav-item"><span>🏠</span><span>Inicio</span></a>
+        <a href="estadisticas.html" class="nav-item"><span>📊</span><span>Estadísticas</span></a>
+        <a href="control.html" class="nav-item"><span>🎛️</span><span>Control</span></a>
+        <a href="alertas.html" class="nav-item active"><span>🔔</span><span>Alertas</span></a>
+        <a href="configuracion.html" class="nav-item"><span>⚙️</span><span>Configuración</span></a>
+    </nav>
+
+    <!-- Script para interactividad -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuBtn = document.getElementById('menuBtn');
+            const appSidebar = document.getElementById('appSidebar');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const sidebarClose = document.getElementById('sidebarClose');
+
+            function toggleSidebar() { 
+                appSidebar.classList.toggle('active'); 
+                sidebarOverlay.classList.toggle('active'); 
+            }
+
+            if(menuBtn) menuBtn.addEventListener('click', toggleSidebar);
+            if(sidebarClose) sidebarClose.addEventListener('click', toggleSidebar);
+            if(sidebarOverlay) sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            const menuAres = document.getElementById('menuAres');
+            if(menuAres) {
+                menuAres.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    alert("Perfil de Ares: Gato Siamés, 3 años, peso 4.2 kg.");
+                    toggleSidebar();
+                });
+            }
+
+            const menuDispositivo = document.getElementById('menuDispositivo');
+            if(menuDispositivo) {
+                menuDispositivo.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    alert("Estado ESP32: Conectado a red WiFi principal, señal óptima.");
+                    toggleSidebar();
+                });
+            }
+
+            const menuSync = document.getElementById('menuSync');
+            if(menuSync) {
+                menuSync.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    alert("Sincronizando datos con el servidor local...");
+                    toggleSidebar();
+                });
+            }
+
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const alertsContainer = document.getElementById('alertsContainer');
+            const notifBadge = document.getElementById('notifBadge');
+
+            if(clearAllBtn) {
+                clearAllBtn.addEventListener('click', () => {
+                    if(confirm("¿Estás seguro de limpiar todas las notificaciones?")) {
+                        alertsContainer.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 11px; padding: 20px 0;">No hay notificaciones nuevas</div>';
+                        if(notifBadge) notifBadge.style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

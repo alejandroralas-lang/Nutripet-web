@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPet - Panel de Control e IoT</title>
+    <style>
+        * { 
+            box-sizing: border-box; 
+        }
+        body {
+            background-color: #03020a;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 150px 80px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 280px 40px, #e2e8f0, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 90px 160px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 320px 180px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(circle at 75% 6%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.2) 3%, transparent 12%), 
+                radial-gradient(circle at 50% -10%, #1c103f 0%, #03020a 75%);
+            background-repeat: repeat;
+            background-size: 350px 450px, 400px 400px, 300px 350px, 450px 500px, 350px 400px, 100% 100%, 100% 100%;
+            color: #ffffff; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; 
+            padding: 12px; 
+            padding-bottom: 90px;
+        }
+
+        .dashboard-container { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 14px; 
+            max-width: 480px; 
+            margin: 0 auto; 
+        }
+
+        .phone-status-bar { 
+            display: flex; 
+            justify-content: space-between; 
+            font-size: 13px; 
+            font-weight: 600; 
+            padding: 0 4px; 
+            color: #94a3b8; 
+        }
+        
+        /* Header */
+        header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 4px 0; 
+        }
+
+        .menu-icon { 
+            font-size: 20px; 
+            cursor: pointer; 
+            color: #e2e8f0; 
+            padding: 4px; 
+            transition: color 0.2s;
+        }
+        .menu-icon:hover { color: #c084fc; }
+
+        .logo { 
+            font-size: 18px; 
+            font-weight: bold; 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+            letter-spacing: 0.5px; 
+        }
+        .logo span { color: #a855f7; }
+
+        .notification-badge { 
+            background: rgba(17, 13, 36, 0.85); 
+            border: 1px solid #3b0764; 
+            width: 36px;
+            height: 36px;
+            border-radius: 50%; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px; 
+            cursor: pointer; 
+            position: relative; 
+            transition: border-color 0.2s;
+        }
+        .notification-badge:hover { border-color: #7c3aed; }
+        .notification-badge::after { 
+            content: ''; 
+            position: absolute; 
+            top: 7px; 
+            right: 7px; 
+            width: 7px; 
+            height: 7px; 
+            background: #f97316; 
+            border-radius: 50%; 
+            box-shadow: 0 0 6px #f97316;
+        }
+
+        /* Sidebar lateral */
+        .sidebar-overlay { 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); 
+            z-index: 2000; 
+            opacity: 0; 
+            visibility: hidden; 
+            transition: 0.3s; 
+            backdrop-filter: blur(4px); 
+        }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+
+        .sidebar { 
+            position: fixed; 
+            top: 0; left: -280px; 
+            width: 280px; height: 100%; 
+            background: #0b071e; 
+            border-right: 1px solid #7c3aed; 
+            z-index: 2001; 
+            display: flex; 
+            flex-direction: column; 
+            transition: left 0.3s ease; 
+            box-shadow: 5px 0 25px rgba(124, 58, 237, 0.3);
+        }
+        .sidebar.active { left: 0; }
+
+        .sidebar-header { 
+            padding: 20px; 
+            background: linear-gradient(135deg, #130f26 0%, #1c143d 100%); 
+            border-bottom: 1px solid #2e1065; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+        }
+        .sidebar-title { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .sidebar-close { background: none; border: none; color: #a78bfa; font-size: 18px; cursor: pointer; }
+
+        .sidebar-content { 
+            padding: 15px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            overflow-y: auto; 
+            flex: 1; 
+        }
+        .sidebar-section-label { font-size: 10px; color: #a78bfa; font-weight: bold; margin: 10px 0 4px 6px; text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar-item { 
+            display: flex; align-items: center; gap: 12px; 
+            padding: 10px 12px; border-radius: 10px; 
+            color: #cbd5e1; text-decoration: none; font-size: 13px; transition: 0.2s; 
+        }
+        .sidebar-item:hover, .sidebar-item.active { 
+            background: rgba(124, 58, 237, 0.2); 
+            color: #ffffff; 
+            border: 1px solid rgba(124, 58, 237, 0.4); 
+        }
+
+        /* Tarjetas Estilo NutriPet */
+        .card { 
+            background: rgba(17, 13, 36, 0.85); 
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(124, 58, 237, 0.25); 
+            border-radius: 16px; 
+            padding: 16px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
+        }
+        .section-title { 
+            font-size: 11px; 
+            color: #a78bfa; 
+            font-weight: bold; 
+            margin-bottom: 4px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.8px; 
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-desc { font-size: 12px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4; }
+
+        /* Controles y Filas de Estado */
+        .control-row { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            background: rgba(28, 20, 61, 0.5); 
+            border: 1px solid rgba(124, 58, 237, 0.15); 
+            padding: 12px 14px; 
+            border-radius: 12px; 
+            margin-bottom: 10px; 
+            transition: all 0.2s ease;
+        }
+        .control-row:last-child { margin-bottom: 0; }
+        .control-row:hover {
+            border-color: rgba(168, 85, 247, 0.4);
+            background: rgba(28, 20, 61, 0.8);
+        }
+
+        .control-info { display: flex; flex-direction: column; gap: 4px; }
+        .control-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
+        .control-status { font-size: 10px; color: #4ade80; display: flex; align-items: center; gap: 5px; }
+        
+        .status-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background-color: #4ade80; box-shadow: 0 0 6px #4ade80;
+        }
+        .status-dot.blue { background-color: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+        .status-dot.purple { background-color: #c084fc; box-shadow: 0 0 6px #c084fc; }
+        .status-dot.orange { background-color: #fb923c; box-shadow: 0 0 6px #fb923c; }
+
+        /* Botones de Acción */
+        .action-btn { 
+            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); 
+            border: 1px solid rgba(255, 255, 255, 0.15); 
+            color: white; 
+            padding: 8px 14px; 
+            border-radius: 10px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            font-size: 12px; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+            display: flex; align-items: center; gap: 6px; white-space: nowrap;
+        }
+        .action-btn:hover { 
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            box-shadow: 0 6px 16px rgba(124, 58, 237, 0.5);
+            transform: translateY(-1px); 
+        }
+        .action-btn:active { transform: translateY(0); }
+        .action-btn.secondary { 
+            background: rgba(51, 40, 93, 0.7); 
+            border: 1px solid rgba(124, 58, 237, 0.4); 
+            color: #d8b4fe; 
+            box-shadow: none;
+        }
+        .action-btn.secondary:hover { 
+            background: rgba(76, 59, 138, 0.8); color: #ffffff;
+        }
+
+        /* Rejilla de Sensores Dobles */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .sensor-card-mini {
+            background: rgba(9, 6, 21, 0.7);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sensor-title-mini {
+            font-size: 10px;
+            color: #a78bfa;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .sensor-val {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .sensor-sub {
+            font-size: 9px;
+            color: #94a3b8;
+        }
+
+        /* Diagnóstico y Modales */
+        .diag-row {
+            display: flex; justify-content: space-between; align-items: center; 
+            font-size: 12px; color: #cbd5e1; padding: 8px 0; 
+            border-bottom: 1px solid rgba(28, 21, 56, 0.8);
+        }
+        .diag-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+        /* Modal Flotante de Configuración */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            z-index: 3000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background: #0b071e;
+            border: 1.5px solid #7c3aed;
+            border-radius: 18px;
+            width: 90%; max-width: 400px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(124, 58, 237, 0.5);
+            display: flex; flex-direction: column; gap: 14px;
+        }
+
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.3);
+            padding-bottom: 8px;
+        }
+        .modal-title { font-size: 14px; font-weight: bold; color: #ffffff; }
+
+        .form-group {
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .form-label { font-size: 11px; color: #a78bfa; font-weight: 600; }
+        .form-input {
+            background: #130f26; border: 1px solid #3b0764;
+            color: #ffffff; padding: 10px; border-radius: 8px;
+            font-size: 12px; outline: none;
+        }
+        .form-input:focus { border-color: #a855f7; }
+
+        /* Navigation Bar */
+        .nav-bar { 
+            position: fixed; bottom: 0; left: 0; right: 0; 
+            background: rgba(9, 6, 21, 0.95); backdrop-filter: blur(10px); 
+            border-top: 1px solid #1c1538; 
+            display: flex; justify-content: space-around; padding: 8px 0; z-index: 1000; 
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 9px; color: #94a3b8; gap: 2px; text-decoration: none; transition: 0.2s; }
+        .nav-item.active { color: #c084fc; font-weight: 600; }
+        .nav-item span:first-child { font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Overlay & Menu -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="sidebar" id="appSidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title"><span>🐾</span> NutriPet Menu</div>
+            <button class="sidebar-close" id="sidebarClose">✕</button>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-section-label">Navegación Principal</div>
+            <a href="index.html" class="sidebar-item"><span>🏠</span><span>Inicio</span></a>
+            <a href="estadisticas.html" class="sidebar-item"><span>📊</span><span>Estadísticas</span></a>
+            <a href="control.html" class="sidebar-item active"><span>🎛️</span><span>Control e IoT</span></a>
+            <a href="alertas.html" class="sidebar-item"><span>🔔</span><span>Alertas</span></a>
+            <a href="configuracion.html" class="sidebar-item"><span>⚙️</span><span>Configuración</span></a>
+        </div>
+    </div>
+
+    <!-- Modal Flotante de Configuración Red/Servidor -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">⚙️ Ajustes de Red & Broker</div>
+                <button style="background:none; border:none; color:#a78bfa; font-size:16px; cursor:pointer;" onclick="closeModal()">✕</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Modo de Conexión Primario</label>
+                <select class="form-input" id="netModeSelect">
+                    <option value="local">Local (SoftAP / Server IP Directa)</option>
+                    <option value="remote" selected>Remoto Cloud (MQTT / HiveMQ)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">IP Local ESP32 / Host MQTT</label>
+                <input type="text" class="form-input" id="ipInput" value="192.168.1.105">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Porción de Comida Manual (Gramos)</label>
+                <input type="number" class="form-input" id="portionInput" value="45">
+            </div>
+            <button class="action-btn" style="width: 100%; justify-content: center; margin-top: 6px;" onclick="saveConfig()">Guardar Cambios</button>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <div class="dashboard-container">
+        <div class="phone-status-bar"><span>9:41</span><div>📶 🔋</div></div>
+        
+        <header>
+            <div class="menu-icon" id="menuBtn">☰</div>
+            <div class="logo"><span>🎛️</span> Panel e IoT NutriPet</div>
+            <div class="notification-badge" onclick="location.href='alertas.html'">🔔</div>
+        </header>
+
+        <!-- 1. ACTUADORES Y PERIFÉRICOS -->
+        <div class="card">
+            <div class="section-title">
+                <span>Actuadores Principales</span>
+                <span style="font-size: 9px; color: #4ade80;">ESP32 Online</span>
+            </div>
+            <div class="card-desc">Accionamiento directo de servomotores y bombas hidráulicas.</div>
+            
+            <div class="control-row">
+                <div class="control-info">
+                    <span class="control-name">🥣 Servir Alimentos</span>
+                    <span class="control-status" id="portionStatus"><span class="status-dot"></span>Listo (Porción: <span id="currentPortionText">45</span>g)</span>
+                </div>
+                <button class="action-btn" id="dispenseFoodBtn"><span>⚡</span> Dispensar</button>
+            </div>
+
+            <div class="control-row">
+                <div class="control-info">
+                    <span class="control-name">💧 Servir Agua</span>
+                    <span class="control-status" style="color: #38bdf8;"><span class="status-dot blue"></span>En espera (Bomba 12V)</span>
+                </div>
+                <button class="action-btn secondary" id="triggerWaterBtn"><span>💧</span> Activar</button>
+            </div>
+
+            <div class="control-row">
+                <div class="control-info">
+                    <span class="control-name">🔄 Modo de Operación</span>
+                    <span class="control-status" style="color: #c084fc;" id="modeStatusText"><span class="status-dot purple"></span>Automático (Programado)</span>
+                </div>
+                <button class="action-btn secondary" id="toggleModeBtn"><span>⚙️</span> Cambiar</button>
+            </div>
+        </div>
+
+        <!-- 2. NÚCLEO RFID DUAL (COMIDA Y AGUA) -->
+        <div class="card">
+            <div class="section-title">
+                <span>Identificación RFID Dual (RC522)</span>
+                <span style="font-size: 9px; color: #c084fc;">13.56 MHz</span>
+            </div>
+            <div class="card-desc">Verificación de presencia por radiofrecuencia para activación selectiva.</div>
+
+            <div class="sensor-grid">
+                <!-- RFID Comida -->
+                <div class="sensor-card-mini">
+                    <div class="sensor-title-mini"><span>🏷️ RFID Comida</span></div>
+                    <div class="sensor-val" id="rfidFoodUid">A3:8F:12:E0</div>
+                    <div class="sensor-sub" id="rfidFoodStatus" style="color: #4ade80;">✓ Ares Detectado</div>
+                </div>
+                <!-- RFID Agua -->
+                <div class="sensor-card-mini">
+                    <div class="sensor-title-mini"><span>🏷️ RFID Agua</span></div>
+                    <div class="sensor-val" id="rfidWaterUid">A3:8F:12:E0</div>
+                    <div class="sensor-sub" id="rfidWaterStatus" style="color: #4ade80;">✓ Ares Detectado</div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button class="action-btn secondary" style="flex:1; justify-content:center;" id="btnScanRfid"><span>🔍</span> Escanear Tag</button>
+                <button class="action-btn secondary" style="flex:1; justify-content:center;" id="btnSyncRfid"><span>➕</span> Registrar Tag</button>
+            </div>
+        </div>
+
+        <!-- 3. SENSORES DE NIVEL Y PESO (ULTRASONIDO Y HX711) -->
+        <div class="card">
+            <div class="section-title">Sensores de Tolva y Recipientes</div>
+            <div class="card-desc">Monitoreo continuo mediante Ultrasonido (HC-SR04) y Celdas de Carga (HX711).</div>
+
+            <div class="sensor-grid">
+                <div class="sensor-card-mini">
+                    <div class="sensor-title-mini"><span>📊 Nivel Comida</span></div>
+                    <div class="sensor-val" style="color: #fb923c;" id="foodLevelVal">72 %</div>
+                    <div class="sensor-sub">Ultrasonido Tolva</div>
+                </div>
+                <div class="sensor-card-mini">
+                    <div class="sensor-title-mini"><span>💧 Nivel Agua</span></div>
+                    <div class="sensor-val" style="color: #38bdf8;" id="waterLevelVal">84 %</div>
+                    <div class="sensor-sub">Sensor Capacitivo</div>
+                </div>
+            </div>
+
+            <button class="action-btn secondary" style="width: 100%; justify-content: center;" id="btnCalibrateSensors"><span>⚖️</span> Calibrar Celdas de Carga (HX711)</button>
+        </div>
+
+        <!-- 4. CONFIGURACIÓN LOCAL Y REMOTA -->
+        <div class="card">
+            <div class="section-title">Conectividad Local & Cloud</div>
+            <div class="card-desc">Gestión de enlace local (WebSocket/Http) y remoto (MQTT Broker).</div>
+
+            <div class="diag-row">
+                <span>Modo de Conexión:</span> 
+                <strong style="color: #c084fc;" id="activeNetMode">Remoto (MQTT Cloud)</strong>
+            </div>
+            <div class="diag-row">
+                <span>Dirección IP / Host:</span> 
+                <strong style="color: #cbd5e1;" id="activeIpText">192.168.1.105</strong>
+            </div>
+            <div class="diag-row">
+                <span>Latencia de Respuesta:</span> 
+                <strong style="color: #4ade80;">24 ms</strong>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button class="action-btn" style="flex:1; justify-content:center;" onclick="openModal()"><span>⚙️</span> Ajustar Red</button>
+                <button class="action-btn secondary" style="flex:1; justify-content:center;" id="btnPingTest"><span>📡</span> Probar Ping</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Barra de Navegación Inferior -->
+    <nav class="nav-bar">
+        <a href="index.html" class="nav-item"><span>🏠</span><span>Inicio</span></a>
+        <a href="estadisticas.html" class="nav-item"><span>📊</span><span>Estadísticas</span></a>
+        <a href="control.html" class="nav-item active"><span>🎛️</span><span>Control</span></a>
+        <a href="alertas.html" class="nav-item"><span>🔔</span><span>Alertas</span></a>
+        <a href="configuracion.html" class="nav-item"><span>⚙️</span><span>Configuración</span></a>
+    </nav>
+
+    <!-- JavaScript Integrado Funcional -->
+    <script>
+        // Manejo del Sidebar
+        const menuBtn = document.getElementById('menuBtn');
+        const appSidebar = document.getElementById('appSidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarClose = document.getElementById('sidebarClose');
+        
+        function toggleSidebar() { 
+            appSidebar.classList.toggle('active'); 
+            sidebarOverlay.classList.toggle('active'); 
+        }
+        
+        if(menuBtn) menuBtn.addEventListener('click', toggleSidebar);
+        if(sidebarClose) sidebarClose.addEventListener('click', toggleSidebar);
+        if(sidebarOverlay) sidebarOverlay.addEventListener('click', toggleSidebar);
+
+        // Lógica de Modales
+        const configModal = document.getElementById('configModal');
+        function openModal() { configModal.classList.add('active'); }
+        function closeModal() { configModal.classList.remove('active'); }
+
+        function saveConfig() {
+            const netMode = document.getElementById('netModeSelect').value;
+            const ipVal = document.getElementById('ipInput').value;
+            const portionVal = document.getElementById('portionInput').value;
+
+            document.getElementById('activeNetMode').textContent = netMode === 'local' ? 'Local (HTTP SoftAP)' : 'Remoto (MQTT Cloud)';
+            document.getElementById('activeIpText').textContent = ipVal;
+            document.getElementById('currentPortionText').textContent = portionVal;
+
+            closeModal();
+            alert("¡Configuración de red e IoT actualizada correctamente!");
+        }
+
+        // Acciones de Actuadores
+        const dispenseFoodBtn = document.getElementById('dispenseFoodBtn');
+        if(dispenseFoodBtn) {
+            dispenseFoodBtn.addEventListener('click', () => {
+                const portion = document.getElementById('currentPortionText').textContent;
+                if(confirm(`¿Deseas enviar comando al ESP32 para dispensar ${portion}g de alimento?`)) {
+                    dispenseFoodBtn.innerHTML = '⏳ Servidor Activo...';
+                    dispenseFoodBtn.style.opacity = '0.7';
+                    setTimeout(() => {
+                        dispenseFoodBtn.innerHTML = '<span>⚡</span> Dispensar';
+                        dispenseFoodBtn.style.opacity = '1';
+                        alert(`¡Comando ejecutado! Servocilindro abierto. Porción de ${portion}g enviada.`);
+                    }, 1200);
+                }
+            });
+        }
+
+        const triggerWaterBtn = document.getElementById('triggerWaterBtn');
+        if(triggerWaterBtn) {
+            triggerWaterBtn.addEventListener('click', () => {
+                if(confirm("¿Deseas activar la bomba de agua por 10 segundos?")) {
+                    triggerWaterBtn.innerText = 'Activando...';
+                    setTimeout(() => {
+                        triggerWaterBtn.innerHTML = '<span>💧</span> Activar';
+                        alert("¡Bomba de agua de 12V accionada correctamente!");
+                    }, 1000);
+                }
+            });
+        }
+
+        // Cambio de Modo
+        let autoMode = true;
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const modeStatusText = document.getElementById('modeStatusText');
+        if(toggleModeBtn) {
+            toggleModeBtn.addEventListener('click', () => {
+                autoMode = !autoMode;
+                if(autoMode) {
+                    modeStatusText.innerHTML = '<span class="status-dot purple"></span>Automático (Programado)';
+                    alert("Modo cambiado a: AUTOMÁTICO (El ESP32 responderá a horarios y sensores RFID).");
+                } else {
+                    modeStatusText.innerHTML = '<span class="status-dot orange"></span>Manual / Remoto';
+                    alert("Modo cambiado a: MANUAL (El ESP32 responderá solo a los mandos directa del Dashboard).");
+                }
+            });
+        }
+
+        // RFID Interactivo
+        document.getElementById('btnScanRfid').addEventListener('click', () => {
+            alert("Iniciando lectura en módulos RFID RC522...\nAcerca una tarjeta o llavero al receptor de Comida o Agua.");
+            setTimeout(() => {
+                alert(" Tag Detectado:\nUID: A3:8F:12:E0 (Pertenece a: ARES)");
+            }, 1000);
+        });
+
+        document.getElementById('btnSyncRfid').addEventListener('click', () => {
+            const newTag = prompt("Ingresa el UID de la nueva tarjeta RFID a vincular:", "B4:11:99:F2");
+            if(newTag) {
+                alert(`¡Tag RFID (${newTag}) vinculado exitosamente con el perfil de Ares!`);
+            }
+        });
+
+        // Calibración HX711
+        document.getElementById('btnCalibrateSensors').addEventListener('click', () => {
+            if(confirm("Para calibrar las celdas de carga HX711, retira los recipientes de comida y agua. ¿Deseas tarar a cero?")) {
+                alert(" Calibrando tara (0.00g)...\n¡Celdas de carga ajustadas correctamente!");
+            }
+        });
+
+        // Prueba de Ping
+        document.getElementById('btnPingTest').addEventListener('click', () => {
+            const mode = document.getElementById('activeNetMode').textContent;
+            alert(`Enviando paquete PING a dirección [${document.getElementById('activeIpText').textContent}] en modo ${mode}...\nRespuesta recibida: 200 OK (24ms).`);
+        });
+    </script>
+</body>
+</html>
